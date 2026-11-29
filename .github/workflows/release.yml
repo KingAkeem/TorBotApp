@@ -72,17 +72,14 @@ jobs:
         include:
           - name: Linux
             runner: ubuntu-latest
-            arguments: --linux AppImage
             artifact: release/*.AppImage
             artifact-name: torbot-linux
           - name: Windows
             runner: windows-latest
-            arguments: --win nsis
             artifact: release/*.exe
             artifact-name: torbot-windows
           - name: macOS
             runner: macos-latest
-            arguments: --mac dmg
             artifact: release/*.dmg
             artifact-name: torbot-macos
 
@@ -115,7 +112,7 @@ jobs:
         run: npm ci
 
       - name: Build installer
-        run: npm run package -- ${{ matrix.arguments }}
+        run: npm run package
         env:
           GOTOR_DIR: ${{ github.workspace }}/gotor
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
