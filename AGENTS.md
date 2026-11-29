@@ -70,7 +70,7 @@ The backend is the Go-based `gotor` service. The app discovers it in this order:
 1. `GOTOR_BIN`
 2. packaged Electron resources
 3. `../gotor/bin/gotor`
-4. `go run ./cmd/main` from the sibling `gotor` repository
+4. Build and launch the sibling GoTor binary when Go is available
 
 Set `GOTOR_API_URL` when using an already-running local service. Set
 `GOTOR_DIR` when the GoTor checkout is not at `../gotor`.

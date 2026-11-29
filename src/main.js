@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, session, shell } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, session, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { GotorBackend } = require('./gotorBackend');
@@ -57,6 +57,14 @@ function normalizeCrawlRequest(input) {
   };
 }
 
+function resultURL(rawURL) {
+  const url = new URL(String(rawURL));
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+    throw new Error('Result links must be HTTP or HTTPS URLs without embedded credentials.');
+  }
+  return url;
+}
+
 function registerIPC() {
   ipcMain.handle('backend:status', () => backend.status());
   ipcMain.handle('tor:status', (_event, input = {}) => {
@@ -74,12 +82,21 @@ function registerIPC() {
     return backend.runCrawl(normalizeCrawlRequest(input));
   });
   ipcMain.handle('crawl:cancel', () => backend.cancelActive());
-  ipcMain.handle('external:open', (_event, rawURL) => {
-    const parsedURL = new URL(String(rawURL));
-    if (!['http:', 'https:'].includes(parsedURL.protocol)) {
-      throw new Error('Refusing to open a non-HTTP URL.');
-    }
-    return shell.openExternal(parsedURL.toString());
+  ipcMain.handle('external:copy', (_event, rawURL) => {
+    clipboard.writeText(resultURL(rawURL).href);
+  });
+  ipcMain.handle('external:open', async (_event, rawURL) => {
+    const destination = resultURL(rawURL);
+    const { response } = await dialog.showMessageBox(mainWindow, {
+      type: 'warning',
+      message: `Open ${destination.host} in your system browser?`,
+      detail: `Your browser uses its own network settings and may connect directly, revealing your IP address.\n\n${destination.href}`,
+      buttons: ['Cancel', 'Open in system browser'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    });
+    if (response === 1) await shell.openExternal(destination.href);
   });
 }
 

@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  GOTOR_REF: 0c51ae5878c64996baa40e36e68154579aeac293
+  GOTOR_REF: ce35f037a48c632b2124a270cee7074bd443da23
   RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
 
 jobs:
@@ -119,6 +119,14 @@ jobs:
         env:
           GOTOR_DIR: ${{ github.workspace }}/gotor
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Launch packaged app and verify authenticated GoTor (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run smoke:packaged
+
+      - name: Launch packaged app and verify authenticated GoTor (Windows and macOS)
+        if: runner.os != 'Linux'
+        run: npm run smoke:packaged
 
       - name: Upload installer
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

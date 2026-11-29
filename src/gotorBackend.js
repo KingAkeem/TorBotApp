@@ -1,29 +1,42 @@
-const { spawn } = require('child_process');
+const { execFile, spawn } = require('child_process');
 const fs = require('fs');
 const http = require('http');
+const https = require('https');
+const { randomBytes } = require('crypto');
 const path = require('path');
 const readline = require('readline');
+const { promisify } = require('util');
 
 const TERMINAL_STATUSES = new Set(['completed', 'failed', 'cancelled']);
 
-function requestJSON(method, rawURL, body) {
+function backendURL(rawURL) {
+  const target = new URL(rawURL);
+  const loopback = target.hostname === '[::1]' || target.hostname === 'localhost' ||
+    /^127(?:\.\d{1,3}){3}$/.test(target.hostname);
+  if (target.protocol !== 'https:' && !(target.protocol === 'http:' && loopback)) {
+    throw new Error('Remote GoTor backends require HTTPS.');
+  }
+  if (target.username || target.password || target.hash) {
+    throw new Error('Configure backend credentials with GOTOR_API_TOKEN.');
+  }
+  return target;
+}
+
+function requestJSON(method, rawURL, body, token) {
   return new Promise((resolve, reject) => {
-    const target = new URL(rawURL);
+    const target = backendURL(rawURL);
+    const transport = target.protocol === 'https:' ? https : http;
     const payload = body === undefined ? null : Buffer.from(JSON.stringify(body));
-    const request = http.request(
-      {
-        method,
-        hostname: target.hostname,
-        port: target.port,
-        path: `${target.pathname}${target.search}`,
-        headers: payload
-          ? {
-              'content-type': 'application/json',
-              'content-length': payload.length,
-            }
-          : undefined,
-        timeout: 10_000,
-      },
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    if (payload) {
+      headers['content-type'] = 'application/json';
+      headers['content-length'] = payload.length;
+    }
+    // Keep loopback HTTP local even if the system resolver overrides localhost.
+    if (target.protocol === 'http:' && target.hostname === 'localhost') target.hostname = '127.0.0.1';
+    const request = transport.request(
+      target,
+      { method, headers, timeout: 10_000 },
       (response) => {
         const chunks = [];
         response.on('data', (chunk) => chunks.push(chunk));
@@ -37,7 +50,9 @@ function requestJSON(method, rawURL, body) {
             return;
           }
           if (response.statusCode < 200 || response.statusCode >= 300) {
-            reject(new Error(value.error || `GoTor request failed (${response.statusCode}).`));
+            const error = new Error(value?.error || `GoTor request failed (${response.statusCode}).`);
+            error.statusCode = response.statusCode;
+            reject(error);
             return;
           }
           resolve(value);
@@ -63,15 +78,16 @@ class GotorBackend {
     this.resourcesPath = options.resourcesPath;
     this.externalURL = options.apiURL || process.env.GOTOR_API_URL || '';
     this.apiURL = this.externalURL;
+    this.token = this.externalURL ? options.apiToken ?? process.env.GOTOR_API_TOKEN : undefined;
     this.child = null;
     this.startPromise = null;
     this.activeJobID = null;
     this.lastError = '';
-    this.source = this.externalURL ? `External API · ${this.externalURL}` : '';
+    this.source = this.externalURL ? 'External API' : '';
     this.stopping = false;
   }
 
-  resolveCommand() {
+  async resolveCommand() {
     const name = executableName();
     const candidates = [
       process.env.GOTOR_BIN,
@@ -95,12 +111,13 @@ class GotorBackend {
       const goName = process.platform === 'win32' ? 'go.exe' : 'go';
       const hasGo = pathEntries.some((entry) => fs.existsSync(path.join(entry, goName)));
       if (hasGo) {
-        return {
-          command: 'go',
-          args: ['run', './cmd/main'],
-          cwd: sourceDirectory,
-          source: `${sourceDirectory} (go run)`,
-        };
+        // Launch the actual service so rejecting an incompatible build also
+        // terminates its listener. Stopping a go-run wrapper can orphan it.
+        await promisify(execFile)(process.execPath, [path.join(__dirname, '../scripts/build-gotor.js')], {
+          env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', GOTOR_DIR: sourceDirectory },
+        });
+        const binary = path.join(sourceDirectory, 'bin', name);
+        return { command: binary, args: [], cwd: sourceDirectory, source: binary };
       }
     }
 
@@ -110,20 +127,61 @@ class GotorBackend {
   }
 
   async ensureStarted() {
-    if (this.apiURL) {
-      await requestJSON('GET', `${this.apiURL}/_readyz`);
-      return;
+    if (this.startPromise) return this.startPromise;
+    const pending = this.connect();
+    this.startPromise = pending;
+    try {
+      await pending;
+      if (this.externalURL && this.startPromise === pending) this.startPromise = null;
+    } catch (error) {
+      if (this.startPromise === pending) this.stop();
+      throw error;
     }
-    if (this.startPromise) {
-      return this.startPromise;
-    }
+  }
 
-    this.startPromise = new Promise((resolve, reject) => {
+  async connect() {
+    if (this.externalURL) {
+      const target = backendURL(this.externalURL);
+      if (target.search) throw new Error('GoTor API URL cannot contain a query.');
+      this.apiURL = target.href.replace(/\/$/, '');
+      if (!this.token) throw new Error('Set GOTOR_API_TOKEN for the external backend.');
+    } else {
+      this.stopping = false;
+      const command = await this.resolveCommand();
+      if (this.stopping) throw new Error('GoTor startup was stopped.');
+      await this.startManaged(command);
+    }
+    // A missing job is a read-only probe. Older GoTor builds return 404 even
+    // without credentials, while authenticated builds first return 401.
+    const probe = `${this.apiURL}/api/v1/jobs/torbot-compatibility-check`;
+    try {
+      await requestJSON('GET', probe);
+      throw new Error('GoTor must require bearer authentication (GoTor #84).');
+    } catch (error) {
+      if (!error.statusCode) throw error;
+      if (error.statusCode !== 401) {
+        throw new Error('GoTor must require bearer authentication (GoTor #84).', { cause: error });
+      }
+    }
+    try {
+      await requestJSON('GET', probe, undefined, this.token);
+    } catch (error) {
+      if (error.statusCode !== 404) throw error;
+    }
+    await this.request('GET', '/_readyz');
+  }
+
+  request(method, route, body) {
+    return requestJSON(method, this.apiURL + route, body, this.token);
+  }
+
+  startManaged(command) {
+    return new Promise((resolve, reject) => {
       let settled = false;
-      const command = this.resolveCommand();
       this.source = command.source;
       this.stopping = false;
-      this.child = spawn(
+      this.token = randomBytes(32).toString('hex');
+      const child = spawn(
         command.command,
         [
           ...command.args,
@@ -139,12 +197,13 @@ class GotorBackend {
         ],
         {
           cwd: command.cwd,
-          env: { ...process.env },
+          env: { ...process.env, GOTOR_API_TOKEN: this.token },
           stdio: ['ignore', 'pipe', 'pipe'],
           windowsHide: true,
         },
       );
 
+      this.child = child;
       const timeout = setTimeout(() => {
         finish(new Error('Timed out while starting the GoTor API.'));
       }, 30_000);
@@ -158,7 +217,6 @@ class GotorBackend {
         clearTimeout(timeout);
         if (error) {
           this.lastError = error.message;
-          this.startPromise = null;
           reject(error);
           return;
         }
@@ -167,24 +225,34 @@ class GotorBackend {
         resolve();
       };
 
-      readline.createInterface({ input: this.child.stdout }).on('line', (line) => {
+      readline.createInterface({ input: child.stdout }).on('line', (line) => {
         try {
           const event = JSON.parse(line);
           if (event.event === 'ready' && event.url) {
-            finish(null, event.url);
+            const ready = new URL(event.url);
+            if (ready.protocol !== 'http:' || ready.hostname !== '127.0.0.1' ||
+                !ready.port || ready.href !== ready.origin + '/') {
+              finish(new Error('Unexpected managed GoTor address.'));
+              return;
+            }
+            finish(null, ready.origin);
           }
         } catch {
           // Only the ready event is part of the stdout protocol.
         }
       });
-      readline.createInterface({ input: this.child.stderr }).on('line', (line) => {
+      readline.createInterface({ input: child.stderr }).on('line', (line) => {
         errors.push(line);
         if (errors.length > 20) {
           errors.shift();
         }
       });
-      this.child.once('error', finish);
-      this.child.once('exit', (code, signal) => {
+      child.once('error', finish);
+      child.once('exit', (code, signal) => {
+        if (this.child !== child) {
+          finish(new Error('GoTor startup was stopped.'));
+          return;
+        }
         const wasStopping = this.stopping;
         this.child = null;
         this.apiURL = this.externalURL;
@@ -197,14 +265,12 @@ class GotorBackend {
         }
       });
     });
-
-    return this.startPromise;
   }
 
   async status() {
     try {
       await this.ensureStarted();
-      const health = await requestJSON('GET', `${this.apiURL}/_healthz`);
+      const health = await this.request('GET', '/_healthz');
       return {
         available: true,
         engine: health.engine || 'gotor',
@@ -227,14 +293,14 @@ class GotorBackend {
       throw new Error('A crawl is already running.');
     }
     await this.ensureStarted();
-    const started = await requestJSON('POST', `${this.apiURL}/api/v1/jobs`, crawlRequest);
+    const started = await this.request('POST', '/api/v1/jobs', crawlRequest);
     this.activeJobID = started.id;
 
     try {
       while (true) {
-        const job = await requestJSON(
+        const job = await this.request(
           'GET',
-          `${this.apiURL}/api/v1/jobs/${encodeURIComponent(started.id)}`,
+          `/api/v1/jobs/${encodeURIComponent(started.id)}`,
         );
         if (TERMINAL_STATUSES.has(job.status)) {
           return job;
@@ -252,16 +318,16 @@ class GotorBackend {
       host: String(host),
       port: String(port),
     });
-    return requestJSON('GET', `${this.apiURL}/api/v1/tor/status?${query}`);
+    return this.request('GET', `/api/v1/tor/status?${query}`);
   }
 
   async cancelActive() {
     if (!this.activeJobID || !this.apiURL) {
       return null;
     }
-    return requestJSON(
+    return this.request(
       'POST',
-      `${this.apiURL}/api/v1/jobs/${encodeURIComponent(this.activeJobID)}/cancel`,
+      `/api/v1/jobs/${encodeURIComponent(this.activeJobID)}/cancel`,
     );
   }
 
