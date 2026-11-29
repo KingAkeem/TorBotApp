@@ -81,7 +81,7 @@ class GotorBackend {
     this.token = this.externalURL ? options.apiToken ?? process.env.GOTOR_API_TOKEN : undefined;
     this.child = null;
     this.startPromise = null;
-    this.activeJobID = null;
+    this.activeCrawl = null;
     this.lastError = '';
     this.source = this.externalURL ? 'External API' : '';
     this.stopping = false;
@@ -289,26 +289,33 @@ class GotorBackend {
   }
 
   async runCrawl(crawlRequest) {
-    if (this.activeJobID) {
+    if (this.activeCrawl) {
       throw new Error('A crawl is already running.');
     }
-    await this.ensureStarted();
-    const started = await this.request('POST', '/api/v1/jobs', crawlRequest);
-    this.activeJobID = started.id;
-
+    const owner = { id: null, cancelRequested: false };
+    this.activeCrawl = owner;
     try {
-      while (true) {
-        const job = await this.request(
-          'GET',
-          `/api/v1/jobs/${encodeURIComponent(started.id)}`,
-        );
+      await this.ensureStarted();
+      if (this.activeCrawl !== owner || owner.cancelRequested) return { status: 'cancelled' };
+      // Keep this job bound to its original service across stop/restart.
+      const apiURL = this.apiURL;
+      const token = this.token;
+      const started = await requestJSON('POST', apiURL + '/api/v1/jobs', crawlRequest, token);
+      owner.id = started.id;
+      const jobURL = apiURL + '/api/v1/jobs/' + encodeURIComponent(owner.id);
+      if (this.activeCrawl !== owner || owner.cancelRequested) {
+        return await requestJSON('POST', jobURL + '/cancel', undefined, token);
+      }
+      while (this.activeCrawl === owner) {
+        const job = await requestJSON('GET', jobURL, undefined, token);
         if (TERMINAL_STATUSES.has(job.status)) {
           return job;
         }
         await new Promise((resolve) => setTimeout(resolve, 300));
       }
+      return { status: 'cancelled' };
     } finally {
-      this.activeJobID = null;
+      if (this.activeCrawl === owner) this.activeCrawl = null;
     }
   }
 
@@ -322,12 +329,15 @@ class GotorBackend {
   }
 
   async cancelActive() {
-    if (!this.activeJobID || !this.apiURL) {
+    const owner = this.activeCrawl;
+    if (!owner) return null;
+    owner.cancelRequested = true;
+    if (!owner.id || !this.apiURL) {
       return null;
     }
     return this.request(
       'POST',
-      `/api/v1/jobs/${encodeURIComponent(this.activeJobID)}/cancel`,
+      `/api/v1/jobs/${encodeURIComponent(owner.id)}/cancel`,
     );
   }
 
@@ -339,7 +349,7 @@ class GotorBackend {
     this.child = null;
     this.apiURL = this.externalURL;
     this.startPromise = null;
-    this.activeJobID = null;
+    this.activeCrawl = null;
   }
 }
 
