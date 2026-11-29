@@ -171,3 +171,48 @@ test('managed launches use a fresh credential accepted by the child, including a
   await assert.rejects(requestJSON('GET', backend.apiURL + '/_healthz', undefined, previousToken),
     { statusCode: 401 });
 });
+
+test('reserves the crawl before startup and releases it after a failed start', async () => {
+  const backend = new GotorBackend();
+  const startup = Promise.withResolvers();
+  backend.ensureStarted = () => startup.promise;
+  const first = backend.runCrawl({});
+  await assert.rejects(backend.runCrawl({}), /already running/);
+  startup.reject(new Error('startup failed'));
+  await assert.rejects(first, /startup failed/);
+  const retry = backend.runCrawl({});
+  await assert.rejects(retry, /startup failed/);
+});
+
+test('a late creation response cancels its own job and preserves the new owner', async t => {
+  const firstReceived = Promise.withResolvers();
+  const secondReceived = Promise.withResolvers();
+  const created = [];
+  const cancelled = [];
+  const fixture = await listen((req, res) => {
+    if (req.url === '/api/v1/jobs') {
+      created.push(res);
+      (created.length === 1 ? firstReceived : secondReceived).resolve();
+    } else if (req.url.endsWith('/cancel')) {
+      cancelled.push(req.url);
+      send(res, 200, { status: 'cancelled' });
+    } else {
+      send(res, 404, {});
+    }
+  });
+  t.after(() => fixture.server.close());
+  const backend = new GotorBackend({ apiURL: fixture.url, apiToken: 'fixture' });
+  backend.ensureStarted = async () => {};
+  const first = backend.runCrawl({});
+  await firstReceived.promise;
+  backend.stop();
+  const second = backend.runCrawl({});
+  await secondReceived.promise;
+  send(created[0], 202, { id: 'old' });
+  assert.equal((await first).status, 'cancelled');
+  await assert.rejects(backend.runCrawl({}), /already running/);
+  await backend.cancelActive();
+  send(created[1], 202, { id: 'new' });
+  assert.equal((await second).status, 'cancelled');
+  assert.deepEqual(cancelled, ['/api/v1/jobs/old/cancel', '/api/v1/jobs/new/cancel']);
+});

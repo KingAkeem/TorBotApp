@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GOTOR_REF: ce35f037a48c632b2124a270cee7074bd443da23
+  GOTOR_REF: 5d51e250e4cee612acc16eacd2eedffb9ee5fdc1
 
 jobs:
   verify:

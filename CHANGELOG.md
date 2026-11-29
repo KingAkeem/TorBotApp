@@ -2,7 +2,7 @@
 
 All notable changes to TorBot App are documented here.
 
-## 1.0.0 - 2026-07-17
+## 1.0.0 - 2026-11-29
 
 ### Added
 
@@ -18,6 +18,13 @@ All notable changes to TorBot App are documented here.
 - Backend adapter tests, TypeScript checking, and reproducible npm builds.
 - GitHub Actions verification and cross-platform, tag-driven release
   automation with bundled GoTor binaries and SHA-256 checksums.
+
+### Security and reliability
+
+- Bundle GoTor 4.0.0 and authenticate each managed service with a fresh bearer token.
+- Require HTTPS for remote external backends. Opening a result in the system browser requires confirmation.
+- Reserve the active crawl before startup so overlapping submissions cannot replace the job being polled or cancelled.
+- Update Electron and installer tooling. Packaged launch checks cover Linux, macOS and Windows.
 
 ### Changed
 
