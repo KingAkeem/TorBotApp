@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GOTOR_REF: 0c51ae5878c64996baa40e36e68154579aeac293
+  GOTOR_REF: ce35f037a48c632b2124a270cee7074bd443da23
 
 jobs:
   verify:
@@ -51,9 +51,9 @@ jobs:
       - name: Build renderer
         run: npm run build
 
-      - name: Audit production dependencies
+      - name: Audit runtime and build dependencies
         if: matrix.node-version == 24
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --audit-level=moderate
 
       - name: Upload renderer bundle
         if: matrix.node-version == 24
@@ -65,9 +65,13 @@ jobs:
           retention-days: 7
 
   package-smoke:
-    name: Package Linux application
+    name: Package and launch on ${{ matrix.os }}
     needs: verify
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
 
     steps:
@@ -102,5 +106,10 @@ jobs:
           GOTOR_DIR: ${{ github.workspace }}/gotor
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
-      - name: Verify bundled GoTor executable
-        run: test -x release/linux-unpacked/resources/gotor
+      - name: Launch packaged app and verify authenticated GoTor (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run smoke:packaged
+
+      - name: Launch packaged app and verify authenticated GoTor (Windows and macOS)
+        if: runner.os != 'Linux'
+        run: npm run smoke:packaged

@@ -67,9 +67,16 @@ The app checks these sources in order:
 1. `GOTOR_BIN`
 2. A packaged `gotor` executable in Electron resources
 3. `../gotor/bin/gotor`
-4. `go run ./cmd/main` from the sibling repository
+4. Build and launch the sibling GoTor binary when Go is available
 
-Set `GOTOR_API_URL` to use an already-running service instead:
+Managed launches generate a fresh bearer token for the child process. Use a
+GoTor build implementing #84. The app checks that anonymous job lookups are
+denied and that its credential is accepted before enabling crawl controls.
+
+For an external service, set `GOTOR_API_TOKEN` in the app environment to the
+same secret configured on the server. Set `GOTOR_API_URL` to its base URL.
+Remote services require HTTPS with a trusted certificate. Loopback services
+also support HTTP:
 
 ```bash
 GOTOR_API_URL=http://127.0.0.1:8081 npm start
@@ -120,9 +127,9 @@ dispatches. It:
 
 - installs from `package-lock.json` on Node.js 22.12 and 24
 - checks TypeScript, runs tests, builds the renderer, and audits production
-  dependencies
+  and build dependencies
 - uploads the renderer bundle for seven days
-- performs a Linux packaging smoke test and verifies that GoTor is bundled
+- launches the packaged app and checks the authenticated bundled service on Linux, Windows, and macOS
 
 The release workflow runs for semantic version tags such as `v1.0.0`, or can
 be started manually for an existing tag. The tag must match the version in

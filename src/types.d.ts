@@ -35,6 +35,7 @@ declare global {
         socks5Port: number;
       }) => Promise<unknown>;
       cancelCrawl: () => Promise<unknown>;
+      copyLink: (url: string) => Promise<void>;
       openExternal: (url: string) => Promise<void>;
     };
   }
