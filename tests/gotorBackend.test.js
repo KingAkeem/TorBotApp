@@ -216,3 +216,32 @@ test('a late creation response cancels its own job and preserves the new owner',
   assert.equal((await second).status, 'cancelled');
   assert.deepEqual(cancelled, ['/api/v1/jobs/old/cancel', '/api/v1/jobs/new/cancel']);
 });
+
+test('a job that never finishes is cancelled after the time limit', async () => {
+  const token = 'job-timeout-token';
+  let cancelled = false;
+  const fixture = await listen((request, response) => {
+    if (request.headers.authorization !== `Bearer ${token}`) {
+      send(response, 401, { error: 'unauthorized' });
+    } else if (request.url.endsWith('/cancel')) {
+      cancelled = true;
+      send(response, 200, { status: 'cancelled' });
+    } else if (request.url === '/_readyz') {
+      send(response, 200, { status: 'ok' });
+    } else if (request.method === 'POST') {
+      send(response, 202, { id: 'job-1', status: 'queued' });
+    } else if (request.url.endsWith('/torbot-compatibility-check')) {
+      send(response, 404, { error: 'missing' });
+    } else {
+      send(response, 200, { id: 'job-1', status: 'running' });
+    }
+  });
+  try {
+    const backend = new GotorBackend({ apiURL: fixture.url, apiToken: token, jobTimeoutMs: 50 });
+    await assert.rejects(backend.runCrawl({ url: 'http://127.0.0.1/' }), /time limit/);
+    assert.equal(cancelled, true);
+    assert.equal(backend.activeCrawl, null);
+  } finally {
+    fixture.server.close();
+  }
+});
