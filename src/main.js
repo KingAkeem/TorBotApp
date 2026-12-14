@@ -2,7 +2,8 @@ const { app, BrowserWindow, clipboard, dialog, ipcMain, session, shell } = requi
 const fs = require('fs');
 const path = require('path');
 const { GotorBackend } = require('./gotorBackend');
-const { normalizeCrawlRequest, normalizeTorStatusRequest, resultURL } = require('./ipcValidation');
+const { copyResultLink, openResultExternally } = require('./externalLinks');
+const { normalizeCrawlRequest, normalizeTorStatusRequest } = require('./ipcValidation');
 
 let mainWindow = null;
 const backend = new GotorBackend({
@@ -21,21 +22,15 @@ function registerIPC() {
   });
   ipcMain.handle('crawl:cancel', () => backend.cancelActive());
   ipcMain.handle('external:copy', (_event, rawURL) => {
-    clipboard.writeText(resultURL(rawURL).href);
+    copyResultLink(rawURL, (text) => clipboard.writeText(text));
   });
-  ipcMain.handle('external:open', async (_event, rawURL) => {
-    const destination = resultURL(rawURL);
-    const { response } = await dialog.showMessageBox(mainWindow, {
-      type: 'warning',
-      message: `Open ${destination.host} in your system browser?`,
-      detail: `Your browser uses its own network settings and may connect directly, revealing your IP address.\n\n${destination.href}`,
-      buttons: ['Cancel', 'Open in system browser'],
-      defaultId: 0,
-      cancelId: 0,
-      noLink: true,
-    });
-    if (response === 1) await shell.openExternal(destination.href);
-  });
+  ipcMain.handle('external:open', (_event, rawURL) =>
+    openResultExternally(rawURL, {
+      window: mainWindow,
+      showMessageBox: (window, options) => dialog.showMessageBox(window, options),
+      openExternal: (url) => shell.openExternal(url),
+    }),
+  );
 }
 
 function createWindow() {
