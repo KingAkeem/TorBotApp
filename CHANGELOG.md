@@ -2,6 +2,40 @@
 
 All notable changes to TorBot App are documented here.
 
+## 1.0.1-rc.1 - 2026-12-14
+
+Release candidate, published as a GitHub prerelease, to verify the new release
+provenance attestations and the Intel macOS build.
+
+### Added
+
+- Build provenance attestations for every release installer, verifiable with
+  `gh attestation verify <installer> --repo KingAkeem/TorBotApp`.
+- A native Intel macOS (`x64`) DMG alongside the Apple Silicon build, with
+  packaged launch checks on Intel in CI.
+- ESLint and Prettier, both enforced in CI, plus a `.git-blame-ignore-revs`
+  entry for the one-time reformat.
+
+### Security and reliability
+
+- Release workflow permissions follow least privilege. Only the package jobs
+  can write attestations, and only the publish job can write releases.
+- Crawl request, Tor status, and result-link validation live in a tested
+  module. The system-browser handoff has tests proving that cancelling never
+  opens the browser.
+- GoTor is force-stopped if it ignores shutdown. GoTor builds and crawl jobs
+  have time limits, and job polling backs off.
+- Updated Electron to 45.7.0 and electron-builder to 26.18.1. Dependency
+  overrides keep `npm audit` clean.
+
+### Changed
+
+- Split the renderer into focused components with shared, typed IPC
+  definitions.
+- Tags with a prerelease suffix publish as GitHub prereleases.
+- Release installers are built with the platform targets configured in
+  `package.json`.
+
 ## 1.0.0 - 2026-11-29
 
 ### Added
