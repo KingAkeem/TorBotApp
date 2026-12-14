@@ -1,77 +1,11 @@
 import React, { FormEvent, useEffect, useMemo, useState } from 'react';
 
-type BackendStatus = {
-  available: boolean;
-  engine: string;
-  status: string;
-  source?: string;
-  error?: string;
-};
-
-type TorStatus = {
-  configured: boolean;
-  reachable: boolean;
-  host: string;
-  port: number;
-  configPath?: string;
-  socksPorts: string[];
-  controlPorts: string[];
-  dataDirectory?: string;
-  torBinary?: string;
-  portMatches?: boolean;
-  searchedPaths: string[];
-  checkedAt: string;
-};
-
-type PageMetadata = {
-  url: string;
-  canonical?: string;
-  title?: string;
-  description?: string;
-  h1?: string;
-  status: number;
-  contentType?: string;
-  contentLength?: number;
-  lang?: string;
-  robots?: string[];
-  emails?: string[];
-  phoneNumbers?: string[];
-  primaryImage?: string;
-};
-
-type PageResult = {
-  parentUrl?: string;
-  depth: number;
-  links?: string[];
-  skippedReason?: string;
-  metadata: PageMetadata;
-};
-
-type CrawlError = {
-  url: string;
-  parentUrl?: string;
-  depth: number;
-  message: string;
-};
-
-type CrawlReport = {
-  schemaVersion: number;
-  engine: string;
-  target: string;
-  maxDepth: number;
-  usesTor: boolean;
-  startedAt: string;
-  durationMs: number;
-  pages: PageResult[] | null;
-  errors: CrawlError[] | null;
-};
-
-type CrawlJob = {
-  id: string;
-  status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
-  report?: CrawlReport;
-  error?: string;
-};
+import type {
+  BackendStatus,
+  CrawlReport,
+  PageResult,
+  TorStatus,
+} from './types';
 
 type Tab = 'overview' | 'pages' | 'intelligence' | 'tree';
 
@@ -270,7 +204,7 @@ function App() {
         useTor,
         socks5Host,
         socks5Port,
-      }) as CrawlJob;
+      });
       if (job.status === 'completed' && job.report) {
         setReport(job.report);
         setNotice(`Crawl completed with ${job.report.pages?.length || 0} fetched pages.`);
