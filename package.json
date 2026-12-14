@@ -66,6 +66,7 @@
       "src/preload.js",
       "src/gotorBackend.js",
       "src/ipcValidation.js",
+      "src/externalLinks.js",
       "package.json"
     ],
     "extraResources": [
