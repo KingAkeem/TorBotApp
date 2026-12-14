@@ -10,8 +10,9 @@ All notable changes to TorBot App are documented here.
   using connection progress GoTor reads from Tor's control port. While Tor is
   connecting it shows CONNECTING with the percentage, blocks Tor crawls, and
   re-checks on its own. With no usable control port it shows a PORT OPEN
-  warning instead of READY. Requires a GoTor build that reports bootstrap
-  progress; older builds show PORT OPEN.
+  warning instead of READY.
+- Bundled GoTor now includes Tor bootstrap progress in its Tor status
+  (DedSecInside/gotor#89).
 
 ## 1.0.1 - 2026-12-14
 
