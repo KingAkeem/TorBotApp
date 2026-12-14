@@ -2,10 +2,11 @@
 
 All notable changes to TorBot App are documented here.
 
-## 1.0.1-rc.1 - 2026-12-14
+## 1.0.1 - 2026-12-14
 
-Release candidate, published as a GitHub prerelease, to verify the new release
-provenance attestations and the Intel macOS build.
+Adds build provenance attestations for release installers and a native Intel
+macOS build. Contents are identical to 1.0.1-rc.1, the prerelease used to verify
+the attestations on all four installers.
 
 ### Added
 
