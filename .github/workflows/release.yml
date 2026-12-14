@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  GOTOR_REF: 5d51e250e4cee612acc16eacd2eedffb9ee5fdc1
+  GOTOR_REF: e55020b39336a6ec1d6e635acdc78a046cf5d392
   RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
 
 jobs:
