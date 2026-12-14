@@ -8,6 +8,11 @@ const readline = require('readline');
 const { promisify } = require('util');
 
 const TERMINAL_STATUSES = new Set(['completed', 'failed', 'cancelled']);
+const BUILD_TIMEOUT_MS = 5 * 60_000;
+const KILL_GRACE_MS = 5_000;
+const POLL_MIN_MS = 300;
+const POLL_MAX_MS = 2_000;
+const DEFAULT_JOB_TIMEOUT_MS = 2 * 60 * 60_000;
 
 function backendURL(rawURL) {
   const target = new URL(rawURL);
@@ -85,6 +90,8 @@ class GotorBackend {
     this.lastError = '';
     this.source = this.externalURL ? 'External API' : '';
     this.stopping = false;
+    this.jobTimeoutMs = options.jobTimeoutMs ??
+      (Number(process.env.GOTOR_JOB_TIMEOUT_MS) || DEFAULT_JOB_TIMEOUT_MS);
   }
 
   async resolveCommand() {
@@ -115,6 +122,7 @@ class GotorBackend {
         // terminates its listener. Stopping a go-run wrapper can orphan it.
         await promisify(execFile)(process.execPath, [path.join(__dirname, '../scripts/build-gotor.js')], {
           env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', GOTOR_DIR: sourceDirectory },
+          timeout: BUILD_TIMEOUT_MS,
         });
         const binary = path.join(sourceDirectory, 'bin', name);
         return { command: binary, args: [], cwd: sourceDirectory, source: binary };
@@ -306,12 +314,19 @@ class GotorBackend {
       if (this.activeCrawl !== owner || owner.cancelRequested) {
         return await requestJSON('POST', jobURL + '/cancel', undefined, token);
       }
+      const deadline = Date.now() + this.jobTimeoutMs;
+      let delay = POLL_MIN_MS;
       while (this.activeCrawl === owner) {
         const job = await requestJSON('GET', jobURL, undefined, token);
         if (TERMINAL_STATUSES.has(job.status)) {
           return job;
         }
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        if (Date.now() >= deadline) {
+          await requestJSON('POST', jobURL + '/cancel', undefined, token).catch(() => {});
+          throw new Error('The crawl exceeded its time limit and was cancelled.');
+        }
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        delay = Math.min(delay * 1.5, POLL_MAX_MS);
       }
       return { status: 'cancelled' };
     } finally {
@@ -343,8 +358,15 @@ class GotorBackend {
 
   stop() {
     this.stopping = true;
-    if (this.child && !this.child.killed) {
-      this.child.kill('SIGTERM');
+    const child = this.child;
+    if (child && !child.killed) {
+      child.kill('SIGTERM');
+      // Escalate if GoTor ignores SIGTERM so it cannot outlive the app.
+      const force = setTimeout(() => {
+        if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+      }, KILL_GRACE_MS);
+      force.unref();
+      child.once('exit', () => clearTimeout(force));
     }
     this.child = null;
     this.apiURL = this.externalURL;
