@@ -137,6 +137,18 @@ be started manually for an existing tag. The tag must match the version in
 GitHub-hosted runners, then publishes them with `SHA256SUMS.txt` to a GitHub
 Release.
 
+Each installer also gets a GitHub build provenance attestation, which records
+the repository, commit, and workflow run that produced it. After downloading an
+installer, verify it with the GitHub CLI:
+
+```bash
+gh attestation verify TorBot-1.0.0-linux-x86_64.AppImage --repo KingAkeem/TorBotApp
+```
+
+The command fails if the file was not built by this repository's release
+workflow or was modified afterwards. `SHA256SUMS.txt` is still published for
+checksum-only verification.
+
 Before tagging, update `package.json`, `package-lock.json`, and this changelog.
 Then create and push the tag:
 
