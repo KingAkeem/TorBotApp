@@ -10,9 +10,5 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true
   },
-  "include": [
-    "src/app.tsx",
-    "src/renderer.tsx",
-    "src/types.d.ts"
-  ]
+  "include": ["src/app.tsx", "src/renderer.tsx", "src/types.d.ts"]
 }

@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      - "v*.*.*"
+      - 'v*.*.*'
   workflow_dispatch:
     inputs:
       tag:
@@ -115,7 +115,7 @@ jobs:
         run: npm run package
         env:
           GOTOR_DIR: ${{ github.workspace }}/gotor
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
       - name: Launch packaged app and verify authenticated GoTor (Linux)
         if: runner.os == 'Linux'

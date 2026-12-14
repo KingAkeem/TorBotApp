@@ -24,18 +24,16 @@ export function TorConfigCard({
     <section className={`tor-config-card ${torStatus?.reachable ? 'ready' : 'not-ready'}`}>
       <div className="tor-config-heading">
         <div>
-          <span className="tor-icon" aria-hidden="true">◉</span>
+          <span className="tor-icon" aria-hidden="true">
+            ◉
+          </span>
           <div>
             <strong>Tor configuration</strong>
             <small>Local proxy and torrc diagnostic</small>
           </div>
         </div>
         <span className="tor-state">
-          {checkingTor
-            ? 'CHECKING'
-            : torStatus?.reachable
-              ? 'READY'
-              : 'NOT READY'}
+          {checkingTor ? 'CHECKING' : torStatus?.reachable ? 'READY' : 'NOT READY'}
         </span>
       </div>
 
@@ -43,7 +41,9 @@ export function TorConfigCard({
         <div>
           <dt>SOCKS endpoint</dt>
           <dd>
-            <code>{socks5Host}:{socks5Port}</code>
+            <code>
+              {socks5Host}:{socks5Port}
+            </code>
             <span className={torStatus?.reachable ? 'value-good' : 'value-bad'}>
               {torStatus?.reachable ? 'Reachable' : 'Unreachable'}
             </span>
@@ -64,22 +64,26 @@ export function TorConfigCard({
           <dt>Configured ports</dt>
           <dd>
             <code>{torStatus?.socksPorts.length ? torStatus.socksPorts.join(', ') : '—'}</code>
-            {torStatus?.portMatches === false && (
-              <span className="value-bad">Port mismatch</span>
-            )}
+            {torStatus?.portMatches === false && <span className="value-bad">Port mismatch</span>}
           </dd>
         </div>
         <div>
           <dt>Control port</dt>
-          <dd><code>{torStatus?.controlPorts.length ? torStatus.controlPorts.join(', ') : '—'}</code></dd>
+          <dd>
+            <code>{torStatus?.controlPorts.length ? torStatus.controlPorts.join(', ') : '—'}</code>
+          </dd>
         </div>
         <div>
           <dt>Data directory</dt>
-          <dd><code title={torStatus?.dataDirectory}>{torStatus?.dataDirectory || '—'}</code></dd>
+          <dd>
+            <code title={torStatus?.dataDirectory}>{torStatus?.dataDirectory || '—'}</code>
+          </dd>
         </div>
         <div>
           <dt>Tor executable</dt>
-          <dd><code title={torStatus?.torBinary}>{torStatus?.torBinary || 'Not on PATH'}</code></dd>
+          <dd>
+            <code title={torStatus?.torBinary}>{torStatus?.torBinary || 'Not on PATH'}</code>
+          </dd>
         </div>
       </dl>
 

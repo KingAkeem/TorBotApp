@@ -11,8 +11,8 @@ export function RunningState({ useTor, depth }: { useTor: boolean; depth: number
       <div className="section-kicker">CRAWL IN PROGRESS</div>
       <h2>Following the signal</h2>
       <p>
-        GoTor is fetching pages, respecting per-host limits, and extracting link and
-        contact intelligence.
+        GoTor is fetching pages, respecting per-host limits, and extracting link and contact
+        intelligence.
       </p>
       <div className="running-meta">
         <span>{useTor ? 'TOR ROUTED' : 'DIRECT'}</span>

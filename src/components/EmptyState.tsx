@@ -15,8 +15,8 @@ export function EmptyState() {
       <div className="section-kicker">READY FOR INPUT</div>
       <h2>Turn a URL into a map</h2>
       <p>
-        Results will organize every fetched page, relationship, email, phone number,
-        response status, and crawl error in one workspace.
+        Results will organize every fetched page, relationship, email, phone number, response
+        status, and crawl error in one workspace.
       </p>
       <div className="capability-row">
         <span>Link graph</span>

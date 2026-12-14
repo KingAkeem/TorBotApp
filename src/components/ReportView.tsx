@@ -41,7 +41,8 @@ export function ReportView({ report }: { report: CrawlReport }) {
     return result;
   }, [pages]);
   const roots = pages.filter(
-    (page) => !page.parentUrl || !pages.some((candidate) => candidate.metadata.url === page.parentUrl),
+    (page) =>
+      !page.parentUrl || !pages.some((candidate) => candidate.metadata.url === page.parentUrl),
   );
 
   return (
@@ -72,22 +73,28 @@ export function ReportView({ report }: { report: CrawlReport }) {
         <div className="metric-card">
           <span>Contacts</span>
           <strong>{emails.length + phoneNumbers.length}</strong>
-          <small>{emails.length} email · {phoneNumbers.length} phone</small>
+          <small>
+            {emails.length} email · {phoneNumbers.length} phone
+          </small>
         </div>
         <div className="metric-card">
           <span>Exceptions</span>
           <strong>{errors.length + skippedPages}</strong>
-          <small>{errors.length} failed · {skippedPages} skipped</small>
+          <small>
+            {errors.length} failed · {skippedPages} skipped
+          </small>
         </div>
       </div>
 
       <nav className="tabs" aria-label="Report sections">
-        {([
-          ['overview', 'Overview'],
-          ['pages', `Pages ${pages.length}`],
-          ['intelligence', `Intelligence ${emails.length + phoneNumbers.length}`],
-          ['tree', 'Relationship tree'],
-        ] as [Tab, string][]).map(([tab, label]) => (
+        {(
+          [
+            ['overview', 'Overview'],
+            ['pages', `Pages ${pages.length}`],
+            ['intelligence', `Intelligence ${emails.length + phoneNumbers.length}`],
+            ['tree', 'Relationship tree'],
+          ] as [Tab, string][]
+        ).map(([tab, label]) => (
           <button
             key={tab}
             type="button"
@@ -109,11 +116,26 @@ export function ReportView({ report }: { report: CrawlReport }) {
               </div>
               {rootPage ? (
                 <dl>
-                  <div><dt>Title</dt><dd>{rootPage.metadata.title || '—'}</dd></div>
-                  <div><dt>Content type</dt><dd>{rootPage.metadata.contentType || '—'}</dd></div>
-                  <div><dt>Response size</dt><dd>{formatBytes(rootPage.metadata.contentLength)}</dd></div>
-                  <div><dt>Language</dt><dd>{rootPage.metadata.lang || '—'}</dd></div>
-                  <div><dt>Description</dt><dd>{rootPage.metadata.description || '—'}</dd></div>
+                  <div>
+                    <dt>Title</dt>
+                    <dd>{rootPage.metadata.title || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt>Content type</dt>
+                    <dd>{rootPage.metadata.contentType || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt>Response size</dt>
+                    <dd>{formatBytes(rootPage.metadata.contentLength)}</dd>
+                  </div>
+                  <div>
+                    <dt>Language</dt>
+                    <dd>{rootPage.metadata.lang || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt>Description</dt>
+                    <dd>{rootPage.metadata.description || '—'}</dd>
+                  </div>
                 </dl>
               ) : (
                 <p className="muted">The root page could not be fetched.</p>
@@ -127,9 +149,18 @@ export function ReportView({ report }: { report: CrawlReport }) {
                 </span>
               </div>
               <div className="health-list">
-                <div><span>Successful responses</span><strong>{successfulPages}</strong></div>
-                <div><span>Skipped content</span><strong>{skippedPages}</strong></div>
-                <div><span>Fetch failures</span><strong>{errors.length}</strong></div>
+                <div>
+                  <span>Successful responses</span>
+                  <strong>{successfulPages}</strong>
+                </div>
+                <div>
+                  <span>Skipped content</span>
+                  <strong>{skippedPages}</strong>
+                </div>
+                <div>
+                  <span>Fetch failures</span>
+                  <strong>{errors.length}</strong>
+                </div>
               </div>
               {errors.length > 0 && (
                 <div className="error-list">
@@ -160,15 +191,22 @@ export function ReportView({ report }: { report: CrawlReport }) {
               <tbody>
                 {pages.map((page) => (
                   <tr key={page.metadata.url}>
-                    <td><StatusBadge status={page.metadata.status} /></td>
+                    <td>
+                      <StatusBadge status={page.metadata.status} />
+                    </td>
                     <td>
                       <ExternalLink url={page.metadata.url}>{pageLabel(page)}</ExternalLink>
                       <small>{page.metadata.url}</small>
                       {page.skippedReason && <em>{page.skippedReason}</em>}
                     </td>
-                    <td><span className="depth-chip">D{page.depth}</span></td>
+                    <td>
+                      <span className="depth-chip">D{page.depth}</span>
+                    </td>
                     <td>{formatBytes(page.metadata.contentLength)}</td>
-                    <td>{(page.metadata.emails?.length || 0) + (page.metadata.phoneNumbers?.length || 0)}</td>
+                    <td>
+                      {(page.metadata.emails?.length || 0) +
+                        (page.metadata.phoneNumbers?.length || 0)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -179,19 +217,29 @@ export function ReportView({ report }: { report: CrawlReport }) {
         {activeTab === 'intelligence' && (
           <div className="intel-grid">
             <article className="detail-card">
-              <div className="card-heading"><span>EMAIL ADDRESSES</span><strong>{emails.length}</strong></div>
+              <div className="card-heading">
+                <span>EMAIL ADDRESSES</span>
+                <strong>{emails.length}</strong>
+              </div>
               <div className="intel-list">
-                {emails.length
-                  ? emails.map((email) => <code key={email}>{email}</code>)
-                  : <p className="muted">No email addresses found.</p>}
+                {emails.length ? (
+                  emails.map((email) => <code key={email}>{email}</code>)
+                ) : (
+                  <p className="muted">No email addresses found.</p>
+                )}
               </div>
             </article>
             <article className="detail-card">
-              <div className="card-heading"><span>PHONE NUMBERS</span><strong>{phoneNumbers.length}</strong></div>
+              <div className="card-heading">
+                <span>PHONE NUMBERS</span>
+                <strong>{phoneNumbers.length}</strong>
+              </div>
               <div className="intel-list">
-                {phoneNumbers.length
-                  ? phoneNumbers.map((phone) => <code key={phone}>{phone}</code>)
-                  : <p className="muted">No phone numbers found.</p>}
+                {phoneNumbers.length ? (
+                  phoneNumbers.map((phone) => <code key={phone}>{phone}</code>)
+                ) : (
+                  <p className="muted">No phone numbers found.</p>
+                )}
               </div>
             </article>
           </div>
