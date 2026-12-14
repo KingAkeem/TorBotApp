@@ -2,7 +2,9 @@
 
 All notable changes to TorBot App are documented here.
 
-## Unreleased
+## 1.0.2 - 2026-12-14
+
+Fixes the Tor panel showing READY before Tor has connected to the Tor network.
 
 ### Changed
 
