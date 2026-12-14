@@ -11,14 +11,14 @@ the backend for this app.
   filesystem/process behavior.
 - `src/preload.js` exposes the context-isolated IPC surface consumed by the
   renderer.
-- `src/app.tsx`, `src/renderer.tsx`, and `src/global.css` implement the React
-  UI.
+- `src/app.tsx`, `src/renderer.tsx`, `src/components/`, and `src/global.css`
+  implement the React UI. `src/types.d.ts` holds the shared renderer types and
+  the `window.torbot` bridge declaration.
 - `src/gotorBackend.js` discovers, starts, and talks to the local GoTor API.
 - `src/ipcValidation.js` validates crawl requests before they reach privileged
   code.
-- `src/auditStore.js` writes crawl audit artifacts.
-- `tests/` contains Node test-runner coverage for backend discovery, audit
-  storage, and IPC validation.
+- `tests/` contains Node test-runner coverage for backend discovery and IPC
+  validation.
 - `scripts/build-gotor.js` builds or packages the sibling Go backend.
 
 Expected local layout:
@@ -101,8 +101,8 @@ Set `GOTOR_API_URL` when using an already-running local service. Set
 - Prefer existing scripts, test patterns, and IPC/backend boundaries over new
   abstractions.
 - When changing privileged code in `src/main.js`, `src/preload.js`,
-  `src/gotorBackend.js`, `src/ipcValidation.js`, or `src/auditStore.js`, run the
-  focused tests plus `npm run typecheck`.
+  `src/gotorBackend.js`, or `src/ipcValidation.js`, run the focused tests plus
+  `npm run typecheck`.
 - For UI changes, run `npm run build` and manually smoke-check the Electron app
   when practical.
 
