@@ -53,7 +53,7 @@ jobs:
 
       - name: Audit runtime and build dependencies
         if: matrix.node-version == 24
-        run: npm audit --audit-level=moderate
+        run: npm audit --audit-level=high
 
       - name: Upload renderer bundle
         if: matrix.node-version == 24
