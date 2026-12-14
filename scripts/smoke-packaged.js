@@ -7,13 +7,19 @@ const { _electron: electron } = require('playwright-core');
 
 async function main() {
   const release = path.resolve(__dirname, '../release');
-  const executables = fs.readdirSync(release, { recursive: true }).map(String)
-    .filter(name => /(?:linux[^/]*-unpacked\/torbot|win[^/]*-unpacked\/torbot\.exe|TorBot\.app\/Contents\/MacOS\/TorBot)$/i
-      .test(name.split(path.sep).join('/')));
+  const executables = fs
+    .readdirSync(release, { recursive: true })
+    .map(String)
+    .filter((name) =>
+      /(?:linux[^/]*-unpacked\/torbot|win[^/]*-unpacked\/torbot\.exe|TorBot\.app\/Contents\/MacOS\/TorBot)$/i.test(
+        name.split(path.sep).join('/'),
+      ),
+    );
   assert.equal(executables.length, 1, 'Expected exactly one packaged TorBot executable');
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'torbot-smoke-'));
   const env = { ...process.env };
-  for (const key of ['GOTOR_BIN', 'GOTOR_API_URL', 'GOTOR_API_TOKEN', 'TORBOT_SCREENSHOT_PATH']) delete env[key];
+  for (const key of ['GOTOR_BIN', 'GOTOR_API_URL', 'GOTOR_API_TOKEN', 'TORBOT_SCREENSHOT_PATH'])
+    delete env[key];
   try {
     const app = await electron.launch({
       executablePath: path.join(release, executables[0]),
@@ -26,9 +32,14 @@ async function main() {
       const status = await page.evaluate(() => window.torbot.getBackendStatus());
       assert.equal(status.available, true, status.error);
       const resources = await app.evaluate(() => process.resourcesPath);
-      assert.equal(status.source, path.join(resources, process.platform === 'win32' ? 'gotor.exe' : 'gotor'));
+      assert.equal(
+        status.source,
+        path.join(resources, process.platform === 'win32' ? 'gotor.exe' : 'gotor'),
+      );
       await page.locator('.backend-pill.online').waitFor();
-      const diagnostic = await page.evaluate(() => window.torbot.getTorStatus({host: '127.0.0.1', port: 9050}));
+      const diagnostic = await page.evaluate(() =>
+        window.torbot.getTorStatus({ host: '127.0.0.1', port: 9050 }),
+      );
       assert.equal(typeof diagnostic.reachable, 'boolean');
 
       // Exercise the real preload and IPC handlers without opening the OS browser
@@ -40,11 +51,15 @@ async function main() {
           globalThis.handoff.prompts.push(options);
           return { response: globalThis.handoff.response };
         };
-        shell.openExternal = async url => { globalThis.handoff.opens.push(url); };
-        clipboard.writeText = url => { globalThis.handoff.copies.push(url); };
+        shell.openExternal = async (url) => {
+          globalThis.handoff.opens.push(url);
+        };
+        clipboard.writeText = (url) => {
+          globalThis.handoff.copies.push(url);
+        };
       });
-      await page.evaluate(url => window.torbot.copyLink(url), resultURL);
-      await page.evaluate(url => window.torbot.openExternal(url), resultURL);
+      await page.evaluate((url) => window.torbot.copyLink(url), resultURL);
+      await page.evaluate((url) => window.torbot.openExternal(url), resultURL);
       const cancelled = await app.evaluate(() => globalThis.handoff);
       assert.deepEqual(cancelled.copies, [resultURL]);
       assert.deepEqual(cancelled.opens, []);
@@ -52,8 +67,10 @@ async function main() {
       assert.equal(cancelled.prompts[0].defaultId, cancelled.prompts[0].cancelId);
       assert.match(cancelled.prompts[0].detail, /own network settings/);
       assert.ok(cancelled.prompts[0].detail.includes(resultURL));
-      await app.evaluate(() => { globalThis.handoff.response = 1; });
-      await page.evaluate(url => window.torbot.openExternal(url), resultURL);
+      await app.evaluate(() => {
+        globalThis.handoff.response = 1;
+      });
+      await page.evaluate((url) => window.torbot.openExternal(url), resultURL);
       assert.deepEqual(await app.evaluate(() => globalThis.handoff.opens), [resultURL]);
     } finally {
       await app.close();
@@ -63,4 +80,7 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

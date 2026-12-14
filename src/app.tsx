@@ -181,7 +181,9 @@ function App() {
                 />
               </label>
               <div className="depth-note">
-                <strong>{depth === 0 ? 'Root only' : `${depth} link ${depth === 1 ? 'level' : 'levels'}`}</strong>
+                <strong>
+                  {depth === 0 ? 'Root only' : `${depth} link ${depth === 1 ? 'level' : 'levels'}`}
+                </strong>
                 <span>Max 10</span>
               </div>
             </div>
@@ -208,7 +210,7 @@ function App() {
                 <label className="field">
                   <span>SOCKS5 host</span>
                   <input
-                  value={socks5Host}
+                    value={socks5Host}
                     onChange={(event) => {
                       setSOCKS5Host(event.target.value);
                       setTorStatus(null);
@@ -263,7 +265,9 @@ function App() {
             <div className="backend-error">
               <strong>Backend setup required</strong>
               <p>{backend?.error}</p>
-              <button type="button" onClick={checkBackend}>Retry connection</button>
+              <button type="button" onClick={checkBackend}>
+                Retry connection
+              </button>
             </div>
           )}
 
@@ -278,7 +282,15 @@ function App() {
             <div className={`message-banner ${error ? 'error' : 'notice'}`}>
               <span>{error ? '!' : '✓'}</span>
               <p>{error || notice}</p>
-              <button type="button" onClick={() => { setError(''); setNotice(''); }}>×</button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setNotice('');
+                }}
+              >
+                ×
+              </button>
             </div>
           )}
 

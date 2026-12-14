@@ -2,11 +2,7 @@ const { app, BrowserWindow, clipboard, dialog, ipcMain, session, shell } = requi
 const fs = require('fs');
 const path = require('path');
 const { GotorBackend } = require('./gotorBackend');
-const {
-  normalizeCrawlRequest,
-  normalizeTorStatusRequest,
-  resultURL,
-} = require('./ipcValidation');
+const { normalizeCrawlRequest, normalizeTorStatusRequest, resultURL } = require('./ipcValidation');
 
 let mainWindow = null;
 const backend = new GotorBackend({

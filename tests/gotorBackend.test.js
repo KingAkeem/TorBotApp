@@ -26,10 +26,7 @@ test('requestJSON surfaces API errors', async () => {
     send(response, 400, { error: 'bad crawl input' });
   });
   try {
-    await assert.rejects(
-      requestJSON('GET', `${fixture.url}/failure`),
-      /bad crawl input/,
-    );
+    await assert.rejects(requestJSON('GET', `${fixture.url}/failure`), /bad crawl input/);
   } finally {
     fixture.server.close();
   }
@@ -72,13 +69,17 @@ test('GotorBackend runs a job through an external API', async () => {
     if (request.method === 'GET' && request.url === '/api/v1/jobs/job-1') {
       reads += 1;
       polled.resolve();
-      send(response, 200, reads > 1
-        ? {
-            id: 'job-1',
-            status: 'completed',
-            report: { pages: [], errors: [] },
-          }
-        : { id: 'job-1', status: 'running' });
+      send(
+        response,
+        200,
+        reads > 1
+          ? {
+              id: 'job-1',
+              status: 'completed',
+              report: { pages: [], errors: [] },
+            }
+          : { id: 'job-1', status: 'running' },
+      );
       return;
     }
     send(response, 404, { error: 'not found' });
@@ -114,14 +115,14 @@ test('backend refuses remote plaintext and unsupported schemes before connecting
   }
 });
 
-test('backend refuses a legacy listener that ignores credentials', async t => {
-  const fixture = await listen((_request, response) => send(response, 404, {error: 'missing'}));
+test('backend refuses a legacy listener that ignores credentials', async (t) => {
+  const fixture = await listen((_request, response) => send(response, 404, { error: 'missing' }));
   t.after(() => fixture.server.close());
   const backend = new GotorBackend({ apiURL: fixture.url, apiToken: 'fixture' });
   await assert.rejects(backend.runCrawl({}), /require bearer authentication/);
 });
 
-test('HTTPS verifies the server certificate and accepts a trusted local CA', async t => {
+test('HTTPS verifies the server certificate and accepts a trusted local CA', async (t) => {
   const https = require('node:https');
   const fs = require('node:fs');
   const path = require('node:path');
@@ -131,26 +132,55 @@ test('HTTPS verifies the server certificate and accepts a trusted local CA', asy
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const key = path.join(dir, 'key.pem');
   const cert = path.join(dir, 'cert.pem');
-  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
-    '-subj', '/CN=localhost', '-addext', 'subjectAltName=IP:127.0.0.1',
-    '-keyout', key, '-out', cert], { stdio: 'ignore' });
-  const server = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) },
-    (_request, response) => send(response, 200, { status: 'ready' }));
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  execFileSync(
+    'openssl',
+    [
+      'req',
+      '-x509',
+      '-newkey',
+      'rsa:2048',
+      '-nodes',
+      '-days',
+      '1',
+      '-subj',
+      '/CN=localhost',
+      '-addext',
+      'subjectAltName=IP:127.0.0.1',
+      '-keyout',
+      key,
+      '-out',
+      cert,
+    ],
+    { stdio: 'ignore' },
+  );
+  const server = https.createServer(
+    { key: fs.readFileSync(key), cert: fs.readFileSync(cert) },
+    (_request, response) => send(response, 200, { status: 'ready' }),
+  );
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());
   const url = `https://127.0.0.1:${server.address().port}/_readyz`;
   await assert.rejects(requestJSON('GET', url), { code: 'DEPTH_ZERO_SELF_SIGNED_CERT' });
-  const child = await require('node:util').promisify(execFile)(process.execPath, ['-e',
-    "require('./src/gotorBackend').requestJSON('GET', process.argv[1]).then(r => console.log(r.status))",
-    url], { cwd: path.join(__dirname, '..'), env: { ...process.env, NODE_EXTRA_CA_CERTS: cert } });
+  const child = await require('node:util').promisify(execFile)(
+    process.execPath,
+    [
+      '-e',
+      "require('./src/gotorBackend').requestJSON('GET', process.argv[1]).then(r => console.log(r.status))",
+      url,
+    ],
+    { cwd: path.join(__dirname, '..'), env: { ...process.env, NODE_EXTRA_CA_CERTS: cert } },
+  );
   assert.equal(child.stdout.trim(), 'ready');
 });
 
-test('managed launches use a fresh credential accepted by the child, including after restart', async t => {
+test('managed launches use a fresh credential accepted by the child, including after restart', async (t) => {
   const backend = new GotorBackend();
   // Stand in for the Go executable, using its ready event and authentication contract.
   backend.resolveCommand = () => ({
-    command: process.execPath, args: ['-e', `
+    command: process.execPath,
+    args: [
+      '-e',
+      `
       const http = require('node:http');
       const server = http.createServer((req, res) => {
         const authorized = req.headers.authorization === 'Bearer ' + process.env.GOTOR_API_TOKEN;
@@ -161,15 +191,19 @@ test('managed launches use a fresh credential accepted by the child, including a
       server.listen(0, '127.0.0.1', () => console.log(JSON.stringify({
         event: 'ready', url: 'http://127.0.0.1:' + server.address().port
       })));
-    `, '--'], source: 'test backend',
+    `,
+      '--',
+    ],
+    source: 'test backend',
   });
   t.after(() => backend.stop());
   assert.equal((await backend.status()).available, true);
   const previousToken = backend.token;
   backend.stop();
   assert.equal((await backend.status()).available, true);
-  await assert.rejects(requestJSON('GET', backend.apiURL + '/_healthz', undefined, previousToken),
-    { statusCode: 401 });
+  await assert.rejects(requestJSON('GET', backend.apiURL + '/_healthz', undefined, previousToken), {
+    statusCode: 401,
+  });
 });
 
 test('reserves the crawl before startup and releases it after a failed start', async () => {
@@ -184,7 +218,7 @@ test('reserves the crawl before startup and releases it after a failed start', a
   await assert.rejects(retry, /startup failed/);
 });
 
-test('a late creation response cancels its own job and preserves the new owner', async t => {
+test('a late creation response cancels its own job and preserves the new owner', async (t) => {
   const firstReceived = Promise.withResolvers();
   const secondReceived = Promise.withResolvers();
   const created = [];

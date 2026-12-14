@@ -26,7 +26,10 @@ test('normalizeCrawlRequest ignores caller-supplied tuning fields', () => {
 test('normalizeCrawlRequest rejects bad input', () => {
   assert.throws(() => normalizeCrawlRequest(null), /crawl request is required/);
   assert.throws(() => normalizeCrawlRequest({ ...valid, url: 'nope' }), /valid absolute URL/);
-  assert.throws(() => normalizeCrawlRequest({ ...valid, url: 'file:///etc/passwd' }), /HTTP and HTTPS/);
+  assert.throws(
+    () => normalizeCrawlRequest({ ...valid, url: 'file:///etc/passwd' }),
+    /HTTP and HTTPS/,
+  );
   assert.throws(() => normalizeCrawlRequest({ ...valid, depth: -1 }), /Depth/);
   assert.throws(() => normalizeCrawlRequest({ ...valid, depth: 11 }), /Depth/);
   assert.throws(() => normalizeCrawlRequest({ ...valid, depth: 1.5 }), /Depth/);

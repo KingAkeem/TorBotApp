@@ -50,8 +50,7 @@ npm run build
 ```
 
 `npm run format:check` verifies Prettier formatting and `npm run format` applies it.
-CI runs lint but does not yet enforce formatting, because existing files have not
-been reformatted.
+CI runs both lint and the format check.
 
 Packaging checks:
 

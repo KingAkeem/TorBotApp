@@ -20,7 +20,9 @@ export function ExternalLink({ url, children }: { url: string; children?: React.
       <button className="external-link" type="button" title={url} onClick={() => act(false)}>
         {children || url}
       </button>{' '}
-      <button type="button" onClick={() => act(true)}>Copy link</button>
+      <button type="button" onClick={() => act(true)}>
+        Copy link
+      </button>
       <span role="status">{message}</span>
     </>
   );
