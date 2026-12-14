@@ -31,7 +31,7 @@
     "@types/react-dom": "^18.3.0",
     "css-loader": "^7.1.2",
     "electron": "45.5.0",
-    "electron-builder": "26.18.0",
+    "electron-builder": "26.18.1",
     "html-webpack-plugin": "^5.6.0",
     "mini-css-extract-plugin": "^2.9.0",
     "playwright-core": "1.65.1",
@@ -91,6 +91,7 @@
     }
   },
   "overrides": {
-    "minimatch@>=7 <11.0.1": "11.0.9"
+    "minimatch@>=7 <11.0.1": "11.0.13",
+    "tar": "8.1.8"
   }
 }
