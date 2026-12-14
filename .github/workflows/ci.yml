@@ -48,6 +48,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Check formatting
+        run: npm run format:check
+
       - name: Run tests
         run: npm test
 
@@ -107,7 +110,7 @@ jobs:
         run: npm run package:dir
         env:
           GOTOR_DIR: ${{ github.workspace }}/gotor
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
       - name: Launch packaged app and verify authenticated GoTor (Linux)
         if: runner.os == 'Linux'
