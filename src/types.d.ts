@@ -25,8 +25,18 @@ export type TorStatus = {
   dataDirectory?: string;
   torBinary?: string;
   portMatches?: boolean;
+  /** Tor's connection progress from its control port; absent when unknown. */
+  bootstrap?: TorBootstrap;
+  /** Why the connection progress is unknown, when it is. */
+  bootstrapError?: string;
   searchedPaths: string[];
   checkedAt: string;
+};
+
+export type TorBootstrap = {
+  progress: number;
+  tag?: string;
+  summary?: string;
 };
 
 export type PageMetadata = {
