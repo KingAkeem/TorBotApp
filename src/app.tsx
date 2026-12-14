@@ -208,11 +208,14 @@ function App() {
     }
   };
 
+  // Run once on mount. Re-running whenever the SOCKS5 host or port changes
+  // (the inputs checkBackend closes over) would re-probe the backend per keystroke.
   useEffect(() => {
     void checkBackend();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const pages = report?.pages || [];
+  const pages = useMemo(() => report?.pages || [], [report]);
   const errors = report?.errors || [];
   const emails = useMemo(
     () => Array.from(new Set(pages.flatMap((page) => page.metadata.emails || []))).sort(),
