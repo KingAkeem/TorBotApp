@@ -20,23 +20,32 @@
     "setup:gotor": "node scripts/build-gotor.js",
     "typecheck": "tsc --noEmit",
     "test": "node --test",
-    "smoke:packaged": "node scripts/smoke-packaged.js"
+    "smoke:packaged": "node scripts/smoke-packaged.js",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "css-loader": "^7.1.2",
     "electron": "45.5.0",
     "electron-builder": "26.18.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
     "html-webpack-plugin": "^5.6.0",
     "mini-css-extract-plugin": "^2.9.0",
     "playwright-core": "1.65.1",
+    "prettier": "^3.10.2",
     "ts-loader": "^9.5.1",
     "typescript": "^5.5.4",
+    "typescript-eslint": "^8.75.0",
     "webpack": "^5.94.0",
     "webpack-cli": "^5.1.4"
   },

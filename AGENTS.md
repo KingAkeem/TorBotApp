@@ -44,9 +44,14 @@ Normal validation:
 
 ```bash
 npm run typecheck
+npm run lint
 npm test
 npm run build
 ```
+
+`npm run format:check` verifies Prettier formatting and `npm run format` applies it.
+CI runs lint but does not yet enforce formatting, because existing files have not
+been reformatted.
 
 Packaging checks:
 

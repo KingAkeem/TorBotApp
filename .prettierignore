@@ -1,0 +1,6 @@
+dist
+release
+resources
+node_modules
+package-lock.json
+src/global.css
