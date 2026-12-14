@@ -136,7 +136,9 @@ The release workflow runs for semantic version tags such as `v1.0.0`, or can
 be started manually for an existing tag. The tag must match the version in
 `package.json`. It builds an AppImage, an NSIS installer, and separate DMGs
 for Apple Silicon and Intel Macs on native GitHub-hosted runners, then
-publishes them with `SHA256SUMS.txt` to a GitHub Release.
+publishes them with `SHA256SUMS.txt` to a GitHub Release. Tags with a
+prerelease suffix, such as `v1.0.1-rc.1`, publish as GitHub prereleases and
+never replace the latest release.
 
 Each installer also gets a GitHub build provenance attestation, which records
 the repository, commit, and workflow run that produced it. After downloading an

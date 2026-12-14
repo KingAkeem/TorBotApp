@@ -176,11 +176,18 @@ jobs:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Semver prerelease tags (v1.2.3-rc.1, v1.2.3-beta.2, ...) publish as
+          # GitHub prereleases, which never become the "Latest" release.
+          prerelease=()
+          if [[ "$RELEASE_TAG" == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" release-assets/* --clobber
           else
             gh release create "$RELEASE_TAG" release-assets/* \
               --verify-tag \
               --generate-notes \
-              --title "TorBot $RELEASE_TAG"
+              --title "TorBot $RELEASE_TAG" \
+              "${prerelease[@]}"
           fi
