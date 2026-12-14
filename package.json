@@ -65,6 +65,7 @@
       "src/main.js",
       "src/preload.js",
       "src/gotorBackend.js",
+      "src/ipcValidation.js",
       "package.json"
     ],
     "extraResources": [
@@ -100,6 +101,9 @@
     }
   },
   "overrides": {
-    "minimatch@>=7 <11.0.1": "11.0.9"
+    "tar": "^8.1.8",
+    "glob": "^15.0.3",
+    "minimatch": "^11.0.13",
+    "css-what": "^8.1.0"
   }
 }
