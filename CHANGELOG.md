@@ -2,7 +2,10 @@
 
 All notable changes to TorBot App are documented here.
 
-## 1.0.2 - 2026-12-14
+## 1.0.2-rc.1 - 2026-12-14
+
+Release candidate, published as a GitHub prerelease, to verify the Tor readiness
+fix and the bundled GoTor in the packaged installers.
 
 Fixes the Tor panel showing READY before Tor has connected to the Tor network.
 
