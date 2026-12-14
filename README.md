@@ -129,13 +129,14 @@ dispatches. It:
 - checks TypeScript, runs tests, builds the renderer, and audits production
   and build dependencies
 - uploads the renderer bundle for seven days
-- launches the packaged app and checks the authenticated bundled service on Linux, Windows, and macOS
+- launches the packaged app and checks the authenticated bundled service on
+  Linux, Windows, and macOS (Apple Silicon and Intel)
 
 The release workflow runs for semantic version tags such as `v1.0.0`, or can
 be started manually for an existing tag. The tag must match the version in
-`package.json`. It builds an AppImage, an NSIS installer, and a DMG on native
-GitHub-hosted runners, then publishes them with `SHA256SUMS.txt` to a GitHub
-Release.
+`package.json`. It builds an AppImage, an NSIS installer, and separate DMGs
+for Apple Silicon and Intel Macs on native GitHub-hosted runners, then
+publishes them with `SHA256SUMS.txt` to a GitHub Release.
 
 Each installer also gets a GitHub build provenance attestation, which records
 the repository, commit, and workflow run that produced it. After downloading an

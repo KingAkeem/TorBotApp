@@ -82,10 +82,16 @@ jobs:
             runner: windows-latest
             artifact: release/*.exe
             artifact-name: torbot-windows
-          - name: macOS
+          - name: macOS (Apple Silicon)
             runner: macos-latest
             artifact: release/*.dmg
-            artifact-name: torbot-macos
+            artifact-name: torbot-macos-arm64
+          # Built natively so the bundled GoTor binary is x64 and the
+          # packaged-app smoke test runs on Intel hardware.
+          - name: macOS (Intel)
+            runner: macos-26-intel
+            artifact: release/*.dmg
+            artifact-name: torbot-macos-x64
 
     steps:
       - name: Check out release tag
