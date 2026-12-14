@@ -1,8 +1,17 @@
 import React from 'react';
+import type { TorReadiness } from '../torReadiness';
 import type { TorStatus } from '../types';
+
+const NETWORK_CLASS: Record<TorReadiness['state'], string> = {
+  ready: 'value-good',
+  connecting: 'value-warn',
+  unverified: 'value-warn',
+  'not-ready': 'value-bad',
+};
 
 type Props = {
   torStatus: TorStatus | null;
+  readiness: TorReadiness;
   checking: boolean;
   error: string;
   socks5Host: string;
@@ -13,6 +22,7 @@ type Props = {
 
 export function TorConfigCard({
   torStatus,
+  readiness,
   checking: checkingTor,
   error: torError,
   socks5Host,
@@ -21,7 +31,7 @@ export function TorConfigCard({
   onCheck,
 }: Props) {
   return (
-    <section className={`tor-config-card ${torStatus?.reachable ? 'ready' : 'not-ready'}`}>
+    <section className={`tor-config-card ${readiness.state}`}>
       <div className="tor-config-heading">
         <div>
           <span className="tor-icon" aria-hidden="true">
@@ -32,9 +42,7 @@ export function TorConfigCard({
             <small>Local proxy and torrc diagnostic</small>
           </div>
         </div>
-        <span className="tor-state">
-          {checkingTor ? 'CHECKING' : torStatus?.reachable ? 'READY' : 'NOT READY'}
-        </span>
+        <span className="tor-state">{checkingTor ? 'CHECKING' : readiness.label}</span>
       </div>
 
       <dl className="tor-config-grid">
@@ -47,6 +55,15 @@ export function TorConfigCard({
             <span className={torStatus?.reachable ? 'value-good' : 'value-bad'}>
               {torStatus?.reachable ? 'Reachable' : 'Unreachable'}
             </span>
+          </dd>
+        </div>
+        <div>
+          <dt>Tor network</dt>
+          <dd>
+            <code title={torStatus?.bootstrap?.summary}>
+              {torStatus?.bootstrap?.summary || (torStatus?.reachable ? 'Progress unknown' : '—')}
+            </code>
+            <span className={NETWORK_CLASS[readiness.state]}>{readiness.network}</span>
           </dd>
         </div>
         <div>
@@ -87,6 +104,7 @@ export function TorConfigCard({
         </div>
       </dl>
 
+      {readiness.detail && !torError && <p className="tor-diagnostic-note">{readiness.detail}</p>}
       {torError && <p className="tor-diagnostic-error">{torError}</p>}
       <button
         className="check-tor-button"

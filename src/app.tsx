@@ -4,6 +4,7 @@ import { EmptyState } from './components/EmptyState';
 import { ReportView } from './components/ReportView';
 import { RunningState } from './components/RunningState';
 import { TorConfigCard } from './components/TorConfigCard';
+import { RECHECK_INTERVAL_MS, torReadiness } from './torReadiness';
 import type { BackendStatus, CrawlReport, TorStatus } from './types';
 
 function App() {
@@ -46,6 +47,35 @@ function App() {
       await checkTor();
     }
   };
+
+  const readiness = torReadiness(torStatus);
+  const torState = readiness.state;
+
+  // While Tor is still connecting, re-check quietly until it's ready, so the
+  // panel and the Run button update without a manual check.
+  useEffect(() => {
+    if (torState !== 'connecting' || running || checkingTor) {
+      return undefined;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const result = await window.torbot.getTorStatus({ host: socks5Host, port: socks5Port });
+        if (!cancelled) {
+          setTorStatus(result);
+        }
+      } catch (statusError) {
+        if (!cancelled) {
+          setTorStatus(null);
+          setTorError(statusError instanceof Error ? statusError.message : String(statusError));
+        }
+      }
+    }, RECHECK_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [torState, torStatus, running, checkingTor, socks5Host, socks5Port]);
 
   // Run once on mount. Re-running whenever the SOCKS5 host or port changes
   // (the inputs checkBackend closes over) would re-probe the backend per keystroke.
@@ -146,6 +176,7 @@ function App() {
 
           <TorConfigCard
             torStatus={torStatus}
+            readiness={readiness}
             checking={checkingTor}
             error={torError}
             socks5Host={socks5Host}
@@ -242,7 +273,7 @@ function App() {
                 disabled={
                   !backend?.available ||
                   checkingBackend ||
-                  (useTor && (!torStatus?.reachable || checkingTor))
+                  (useTor && (!readiness.canCrawl || checkingTor))
                 }
               >
                 <span>Run crawl</span>

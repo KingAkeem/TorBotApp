@@ -50,8 +50,30 @@ by Git.
 
 The Tor configuration panel calls GoTor's `/api/v1/tor/status` endpoint. If
 your configuration is outside the platform defaults, set `TORRC_PATH` before
-starting the app. Tor-routed crawls are disabled until the selected SOCKS
-endpoint is reachable; direct crawls remain available.
+starting the app.
+
+An open SOCKS port doesn't mean Tor has connected to the Tor network, so GoTor
+also asks Tor how far it has got connecting, through Tor's control port. To
+enable that, add these lines to `torrc` and restart Tor:
+
+```text
+ControlPort 9051
+CookieAuthentication 1
+```
+
+GoTor only uses control ports on the local machine and never sends the auth
+cookie itself. The user running the app needs read access to Tor's cookie file.
+
+The panel shows one of these states:
+
+| State         | Meaning                                                                                                   | Tor crawls              |
+| ------------- | --------------------------------------------------------------------------------------------------------- | ----------------------- |
+| READY         | The SOCKS port is open and Tor has finished connecting.                                                   | Allowed                 |
+| CONNECTING n% | Tor is still connecting. The panel re-checks until it's ready.                                            | Blocked                 |
+| PORT OPEN     | The SOCKS port is open, but the connection progress is unknown (no control port, or one GoTor can't use). | Allowed, with a warning |
+| NOT READY     | The SOCKS port isn't reachable.                                                                           | Blocked                 |
+
+Direct crawls are always available.
 
 For development, run the renderer compiler and Electron separately:
 
